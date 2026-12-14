@@ -95,7 +95,7 @@ HORN_W = (240, 240, 240)
 PIN = {"FL": ("S1", "S2"), "FR": ("S3", "S4"), "RL": ("S5", "S6"), "RR": ("S7", "S8")}
 NAME = {"FL": "front-left", "FR": "front-right", "RL": "rear-left", "RR": "rear-right"}
 CAL = (0.0, 90.0)                       # calibration pose: thigh straight down, shin horizontal forward
-Z_BRD = g.Z_BRD                         # underside of the micro:Driver
+Z_BRD = g.Z_BRD                         # underside of the electronics carrier
 LEG_COL = {"thigh": g.DARK, "shin": g.ORANGE, "kneeservo": g.BLUE}
 
 
@@ -194,7 +194,7 @@ def main():
         ("Neck servo|in the roof, turns the head", (g.X_NECK, 6, g.TOP + R + 8)),
         ("Tail + crank|driven by the TT motor", add(g.pt(g.T_lever(0), (-26, 0, g.LEVER_Z1 + 22)), (0, 0, R))),
         ("TT gear motor|hangs under the roof", (-20, -10, g.WALL_H - 18 + R)),
-        ("micro:Driver + micro:bit|on the 4 floor pads", (mbx, -20, MBT + 10)),
+        ("electronics carrier + micro:bit|on the 4 floor pads", (mbx, -20, MBT + 10)),
         ("Chassis|printed, dark", (-30, -g.BODY_Y, 30)),
         ("Hip servo x4|in the side walls", (-g.HIP_X, -g.BODY_Y - 8, g.HIP_Z)),
         ("Thigh x4 + knee servo x4", add(knee_pt("RR"), out("RR") * 22)),
@@ -212,7 +212,7 @@ def main():
     shot(it, "guide_01_hip_servos.png", "Step 1 - Hip servos into the side walls", [
         ("Shaft OUTWARD, near the TOP|case slides in from outside", shaft),
         ("Ears on the outer wall|2 ear screws into the pilot holes", ear),
-        ("Window|cable stays inside, runs to the micro:Driver", (g.HIP_X - 3, -g.BODY_Y, g.HIP_Z - 14)),
+        ("Window|cable stays inside, runs to the electronics carrier", (g.HIP_X - 3, -g.BODY_Y, g.HIP_Z - 14)),
         ("Knee-cable notch|the knee servo cable comes in here", (-36, g.BODY_Y, g.WALL_H)),
         ("Same for all 4 corners", (-g.HIP_X, g.BODY_Y + 8, g.HIP_Z)),
     ], az=-55, el=24)
@@ -229,11 +229,11 @@ def main():
     # ------------------------------------------------------------------ 3. board
     lift = 28.0
     it = chassis() + hip_servos() + hwc("battery", "buck", "switch") + shift(hwc("board"), (0, 0, lift))
-    shot(it, "guide_03_board.png", "Step 3 - Power switch, micro:Driver and micro:bit", [
-        ("micro:Driver|foam tape on the 4 pads", (g.BOARD_CX - 15, -15, Z_BRD + lift + 2)),
+    shot(it, "guide_03_board.png", "Step 3 - Power switch, electronics carrier and micro:bit", [
+        ("electronics carrier|foam tape on the 4 pads", (g.BOARD_CX - 15, -15, Z_BRD + lift + 2)),
         ("micro:bit|socket at the FRONT, display forward", (mbx, 0, MBT + lift)),
-        ("ON / OFF lever + DC jack|to the LEFT wall (lever slot)", (g.BOARD_CX + 7, g.BODY_Y, Z_BRD + 5)),
-        ("Servo headers S1..S8|on the right-hand side", (g.BOARD_CX, -13, Z_BRD + lift + 10)),
+        ("AMS1117 3.3 V regulator|beside the breakout", tuple(g.mb_hw.to_robot(22, 0, 6, g.BOARD_CX, g.BOARD_CY, Z_BRD + lift, g.MB_ROT))),
+        ("PCA9685 servo board|end pins bent up, headers face the micro:bit", tuple(g.mb_hw.to_robot(0, g.mb_hw.PCA_CY, g.mb_hw.PCA_Z + 4, g.BOARD_CX, g.BOARD_CY, Z_BRD + lift, g.MB_ROT))),
         ("Rocker switch|clips into the BACK wall", (-g.BODY_X, 0, g.SWITCH_RW[1])),
         ("4 raised pads|the straps pass under the board", (g.MB_PADS[3][0], g.MB_PADS[3][1], g.Z_BRD)),
     ], az=-35, el=34)
@@ -286,8 +286,8 @@ def main():
         it += leg_items(leg, ("thigh", "kneeservo"), offset={"thigh": o, "kneeservo": o}, pose=CAL)
         labels.append((f"{NAME[leg].capitalize()}|hip {PIN[leg][0]}, knee {PIN[leg][1]}", add(knee_pt(leg, CAL), o)))
     shot(it, "guide_07_wiring.png", "Step 7 - Wire, flash, centre all 9 servos", labels + [
-        ("Neck servo: signal P8|5 V from the buck", (g.X_NECK, 0, g.TOP + 10 + 8)),
-        ("Plug order G-VIN-S|brown on G, orange on S", (g.BOARD_CX, -13, Z_BRD + 24)),
+        ("Neck servo|PCA9685 channel 8", (g.X_NECK, 0, g.TOP + 10 + 8)),
+        ("Servo n on channel n-1|brown GND, red V+, orange PWM", (g.BOARD_CX, -13, Z_BRD + 24)),
         ("Flash the .hex, switch on|all servos go to 90 deg + a bark", (mbx, 10, MBT)),
     ], az=-90, el=62)
 
@@ -332,7 +332,7 @@ def main():
         ("Zip tie through the 2 slots|holds the board in", hp(g.SR04_X - 5, -24, g.EYE_Z, (0, 0, up))),
         ("Head faces FORWARD|horn in the chin pocket", hp(10, -15, 0, (0, 0, up))),
         ("Horn screw|screwdriver through the top hole", hp(0, 0, g.HEAD_TOP, (0, 0, up))),
-        ("4 jumper wires to P1 / P2 / 3V3 / G|loose loop so the head can turn", (g.X_NECK - 14, 10, g.TOP + 2)),
+        ("4 jumper wires to P1 / P2 / 3V / GND|loose loop so the head can turn", (g.X_NECK - 14, 10, g.TOP + 2)),
     ], az=-125, el=24)
 
     # ------------------------------------------------------------------ 11. roof on

@@ -116,7 +116,7 @@ def main():
     e(f'<rect width="{SHEET_W}" height="{SHEET_H}" fill="#fff"/>')
     e(f'<rect x="12" y="12" width="{SHEET_W - 24}" height="{SHEET_H - 24}" fill="none" stroke="#37474f" stroke-width="2"/>')
     t(40, 54, "NAFSAN DOG R1 — 2D Design Sheet", 36, "start", "bold", "#e65100")
-    t(40, 92, "4-legged Bluetooth robot dog · micro:bit V2 + micro:Driver · 9× SG90 / MG90S · HC-SR04 eyes · "
+    t(40, 92, "4-legged Bluetooth robot dog · micro:bit V2 + PCA9685 · 9× SG90 / MG90S · HC-SR04 eyes · "
               f"TT-motor tail   —   views drawn to scale (1 mm = {S} px), standing pose, "
               "all dimensions in mm, numbers = parts list", 18, "start", "normal", "#546e7a")
 
@@ -209,7 +209,7 @@ def main():
         (8, "Knee servo SG90 / MG90S ×4", [("side", th("RR", g.L1 + 8, 0, 0), -70, 10)]),
         (9, "Shin (printed) ×4", [("side", sh("FR", g.L2 * 0.6), 60, 20),
                                   ("front", sh("FL", g.L2 * 0.9), -60, 20)]),
-        (10, "micro:bit V2 + micro:Driver", [("inside", (g.BOARD_CX + 20, 12, zb + 40), -50, -60)]),
+        (10, "micro:bit V2 + PCA9685", [("inside", (g.BOARD_CX + 20, 12, zb + 40), -50, -60)]),
         (11, "2 × 18650 battery holder", [("under", (g.BATT_X - 10, 10, -g.BATT[2]), 70, -60)]),
         (12, "5 V 3 A buck converter", [("under", ((g.BUCK[0] + g.BUCK[1]) / 2, 0, -6), 60, 50)]),
         (13, "TT gear motor (under the roof)", [("top", (g.X_SHAFT + 14, 0, g.TOP), 20, -75)]),
@@ -259,8 +259,8 @@ def main():
     e(f'<rect x="{bx0}" y="{by0}" width="{iso_w}" height="150" rx="8" fill="#fff8f2" stroke="#ffcc80" stroke-width="1.5"/>')
     t(bx0 + 18, by0 + 20, "SERVO MAP  ·  BRANDING (20)", 16, "start", "bold", "#e65100")
     pins = "  ·  ".join(f"{kk} hip {a} / knee {b}" for kk, (a, b) in PIN.items())
-    notes = [f"Servo plugs on the micro:Driver:  {pins}  ·  neck P8",
-             "Eyes TRIG P1 / ECHO P2 (HC-SR04P on 3V3) · tail TT motor on M1 · bark on the micro:bit speaker.",
+    notes = [f"Servo plugs on the PCA9685 (channel = S-1):  {pins}  ·  neck S9 (channel 8)",
+             "Eyes TRIG P1 / ECHO P2 (HC-SR04P on 3V) · tail TT motor on a DRV8833 (M1) · bark on the micro:bit speaker.",
              f"Joint limits (checked by check_fit.py): thigh {cf.HIP_RANGE[0]:.0f}° … +{cf.HIP_RANGE[1]:.0f}° "
              f"(rear ≤ {cf.REAR_HIP_MAX:.0f}°), knee {cf.KNEE_RANGE[0]:.0f}° … {cf.KNEE_RANGE[1]:.0f}°.",
              "All 4 thighs and all 4 shins are identical: no left / right versions. Fill the engraving with paint."]

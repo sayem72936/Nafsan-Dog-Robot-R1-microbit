@@ -3,7 +3,7 @@
 
 These are for pictures only (the electronics kit photo and the animation). The fit tests in
 check_fit.py use the simple boxes in dog_generator.py. Sizes follow the real parts:
-DFRobot micro:Driver + BBC micro:bit V2 (from mb_hw.py), MG90S / SG90 servos, HC-SR04P,
+DFRobot electronics carrier + BBC micro:bit V2 (from mb_hw.py), MG90S / SG90 servos, HC-SR04P,
 TT gear motor, 2 x 18650 holder, MP1584EN buck, KCD1 rocker, Dupont jumper wires, M3 screws and nuts.
 (The Arduino-era models - Nano, Nano shield, HC-05, buzzer, transistor - are kept but no longer used.)
 
@@ -669,7 +669,7 @@ MB_MAT = {"mdrv_pcb": "pcb", "mdrv_pins": "plastic", "mdrv_term": "plastic", "md
 
 
 def microbit_driver(with_microbit=True):
-    """micro:Driver (+ the micro:bit standing in its socket), PCB underside at z = 0 (mb_hw board frame)."""
+    """electronics carrier (+ the micro:bit standing in its socket), PCB underside at z = 0 (mb_hw board frame)."""
     col = mb_hw.colours()
     return [I(m, col[k], MB_MAT[k], False) for k, m in mb_hw.local_parts().items()
             if with_microbit or not (k.startswith("mb") or k == "microbit")]
@@ -687,6 +687,6 @@ def microbit_flat():
 
 
 def shield_robot():
-    """micro:Driver + micro:bit as fitted in the dog."""
+    """electronics carrier + micro:bit as fitted in the dog."""
     col = mb_hw.colours()
     return [I(m, col[k], MB_MAT[k], False) for k, m in mb_hw.parts(g.BOARD_CX, g.BOARD_CY, g.Z_BRD, g.MB_ROT)]

@@ -37,7 +37,7 @@ def layout():
     # back row: boards and modules
     yb = 112
     items.extend(k.place(k.microbit_driver(False), k.T_of(0, -160, yb)))
-    labels.append(("micro:Driver", "DFR0548 expansion board", (-160, yb - 40)))
+    labels.append(("PCA9685 + breakout", "on the printed carrier", (-160, yb - 40)))
     items.extend(k.place(k.microbit_flat(), k.T_of(0, -95, yb)))
     labels.append(("BBC micro:bit V2", "Bluetooth built in", (-95, yb - 40)))
     sr = k.place(k.sr04(), (np.eye(3), np.array([0, 0, 1.6 + 1.4])))

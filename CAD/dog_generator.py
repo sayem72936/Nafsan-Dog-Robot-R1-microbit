@@ -2,7 +2,7 @@
 """
 NAFSAN DOG R1 - parametric 3D model generator
 =============================================
-4-legged robot dog - micro:bit edition: BBC micro:bit V2 on a DFRobot micro:Driver (DFR0548),
+4-legged robot dog - micro:bit edition: BBC micro:bit V2 on a DFRobot electronics carrier (PCA9685),
 8 x SG90 / MG90S micro servos for the legs (2 per leg: shoulder/hip + knee, dog-style legs that swing
 front-to-back), 1 x SG90 neck servo that turns the head, HC-SR04P ultrasonic "eyes" in the head, a
 yellow TT gear motor that wags the tail through a crank (driven by the board's motor output M1),
@@ -37,6 +37,9 @@ import numpy as np
 from manifold3d import CrossSection, FillRule, JoinType, Manifold, OpType
 
 import mb_hw
+
+mb_hw.PCA_FLIP = True   # Dog: servo headers towards the micro:bit, clear of the tail motor above
+import lego
 import text3d
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -69,13 +72,15 @@ PILOT = 2.0            # pilot hole for the M2 self-tapping screws that come wit
 #                        PLA, screws snapped). Screws loose? 1.9. Still hard to turn? 2.1.
 PILOT_SEG = 40         # round pilot holes (a coarse polygon prints smaller than its nominal size)
 
-# ---- LEGO-compatible studs (2 on the roof, 2 front, 2 back) and sockets (2 under the body) ----
-LEGO_PITCH = 8.0       # LEGO grid
-STUD_D, STUD_H = 4.85, 1.8                   # LEGO stud 4.8 x 1.7; +0.05 for clutch on a printed stud
-SOCKET_D, SOCKET_DEPTH = 5.0, 2.0            # holes that take a brick's studs (print ~0.2 smaller = snug)
+# ---- studs that fit LEGO(R) bricks: 8 (2 x 4) on the roof, 2 front, 2 back; 8 sockets (2 x 4) under the body ----
+LEGO_PITCH = lego.PITCH                      # 8 mm brick grid (sizes and fit tuning: see lego.py)
+STUD_D, STUD_H = lego.STUD_D, lego.STUD_H
+SOCKET_D, SOCKET_DEPTH = lego.SOCKET_D, lego.SOCKET_DEPTH
 STUD_END_Z = 35.0                            # height of the front / back studs (above the switch at the back)
-STUDS_TOP = [(4.0, -LEGO_PITCH / 2), (4.0, LEGO_PITCH / 2)]          # on the roof, between the two text lines
-SOCKETS_UNDER = [(-58.0, -LEGO_PITCH / 2), (-58.0, LEGO_PITCH / 2)]  # under the floor, behind the battery
+ROOF_MOUNT = (4.0, 0.0, 90.0)                # 2 x 4 studs on the roof, between the two text lines (x, y, turn)
+STUDS_TOP = lego.points(*ROOF_MOUNT)
+UNDER_MOUNT = (45.0, 21.5, 90.0)             # 2 x 4 sockets under the floor, beside the buck converter
+SOCKETS_UNDER = lego.points(*UNDER_MOUNT)
 
 # ---- honeycomb (same pattern as NAFSAN ROBOTICS R1 shell v2) ----
 HEX_FLAT = 2.6         # hex hole: 5.2 mm across the flats
@@ -84,14 +89,14 @@ HEX_PITCH_B = 7.6      # spacing along a column (webs between holes 2.4 mm)
 HEX_KEEP = 3.0         # solid plastic kept round every screw hole, window, text and stud
 
 # ---- chassis ----
-BODY_X, BODY_Y, BODY_R = 64.0, 33.0, 8.0     # outline: x -64..64, y -33..33, corner radius
+BODY_X, BODY_Y, BODY_R = 64.0, 39.0, 8.0     # outline: x -64..64, y -39..39 (micro:bit edition: 12 mm wider for the PCA9685)
 FLOOR_T, WALL_T, END_T = 3.0, 3.5, 3.0
-WALL_H = 44.0                                # wall top = cover underside
+WALL_H = 50.0                                # wall top = cover underside (micro:bit edition: +6 so the servo plugs pass under the tail motor)
 HIP_X, HIP_Z = 50.0, 26.0                    # hip (shoulder) axes at (+-HIP_X, +-BODY_Y, HIP_Z)
 POSTS = [(60.0, 26.0), (60.0, -26.0), (-60.0, 26.0), (-60.0, -26.0)]   # cover screws
 M3, M3_TAP = 3.4, 2.6
 NOTCH_X = 36.0                               # knee-servo cable notches in the side-wall tops
-PAD_H = 4.0                                  # board pads (the battery straps pass under the board)
+PAD_H = 2.0                                  # board pads (the battery straps pass under the board)
 SWITCH_RW = (0.0, 18.0, 19.2, 13.2)          # KCD1 mini rocker in the REAR wall (y, z, size y, size z)
 
 # ---- cover ----
@@ -126,7 +131,7 @@ PIVOT_D = 18.0                               # tail pivot is this far behind the
 CRANK_R = 6.0                                # crank pin radius -> tail swing = asin(6/18) = +-19.5 deg
 PIN_R = 2.5
 CRANK_Z0 = TOP - 2.0 + 0.6                   # crank sits in a 2 mm recess in the roof
-LEVER_Z0, LEVER_Z1 = 55.0, 59.0
+LEVER_Z0, LEVER_Z1 = 61.0, 65.0
 
 # ---- head ----
 HEAD_XF, HEAD_XB = 21.0, -20.0               # head front face / open back (from the neck axis)
@@ -137,7 +142,7 @@ SR04_STANDOFF = 4.5                          # board front face -> inside of the
 CHIN_T = 4.0
 
 # ---- electronics (for the fit tests) ----
-BOARD_CX, BOARD_CY = 10.0, 0.0               # micro:Driver centre: micro:bit between the tail motor and the neck
+BOARD_CX, BOARD_CY = 10.0, 0.3               # electronics carrier centre: micro:bit between the tail motor and the neck
 MB_ROT = 90.0                                # micro:bit socket at the front of the board, display forward
 MB_PADS = [(-11.0, 20.0), (-11.0, -20.0), (30.0, 20.0), (30.0, -20.0)]   # board pads (clear of the strap slots)
 BATT = (77.0, 41.0, 21.0)                    # 2 x 18650 holder, under the floor
@@ -159,7 +164,7 @@ SHAFT_TOP = WALL_H + TT_SHAFT_L
 SR04_X = HEAD_XF - HEAD_W - SR04_STANDOFF    # front face of the HC-SR04 board (head frame)
 SR04_Z0 = CHIN_T - 1.8 + 17.5                # underside of the HC-SR04 board (pins + plugs below it)
 EYE_Z = SR04_Z0 + SR04_PCB[1] / 2
-Z_BRD = FLOOR_T + PAD_H                      # underside of the micro:Driver
+Z_BRD = FLOOR_T + PAD_H                      # underside of the electronics carrier
 LEGS = ["FL", "FR", "RL", "RR"]
 HIPS = {"FL": (HIP_X, 1), "FR": (HIP_X, -1), "RL": (-HIP_X, 1), "RR": (-HIP_X, -1)}
 NAME = {"FL": "front-left", "FR": "front-right", "RL": "rear-left", "RR": "rear-right"}
@@ -410,11 +415,8 @@ def honeycomb(allowed, u0, u1, v0, v1):
 
 
 def lego_stud():
-    """LEGO-compatible stud standing on z = 0 (0.3 mm into the part), with a 0.3 mm lead-in on top."""
-    r = STUD_D / 2
-    body = Manifold.cylinder(STUD_H - 0.3 + 0.3, r, r, 48).translate((0, 0, -0.3))
-    top = Manifold.cylinder(0.3, r, r - 0.3, 48).translate((0, 0, STUD_H - 0.3))
-    return body + top
+    """Stud that fits LEGO(R) bricks, standing on z = 0 (0.3 mm into the part), with a 0.3 mm lead-in on top."""
+    return lego.stud()
 
 
 def side_wall_holes():
@@ -452,7 +454,7 @@ def roof_holes():
     keep.append(circle(X_PIVOT, 0, 5.0 + k + 1.0))                            # tail pivot boss
     x0, x1, y0, y1 = CABLE_SLOT
     keep.append(rrect(x0 - k, x1 + k, y0 - k, y1 + k, 0.1))
-    keep += [circle(x, y, STUD_D / 2 + k) for x, y in STUDS_TOP]
+    keep.append(lego.footprint(*ROOF_MOUNT, grow=k))                         # 2 x 4 brick on the studs
     badge = roof_badge()
     if badge is not None:
         keep.append(badge.offset(2.0, JoinType.Round))
@@ -484,23 +486,20 @@ def chassis():
     for sx in (1, -1):                                                         # knee servo cable notches
         for sy in (1, -1):
             cut.append(box(sx * NOTCH_X - 3.5, sx * NOTCH_X + 3.5, *wall_y(sy), WALL_H - 6, WALL_H + 1))
-    # pocket in the left wall for the micro:Driver's DC jack and ON / OFF lever (they reach past the board edge)
-    cut.append(box(BOARD_CX - 10.5, BOARD_CX + 9.5, BODY_Y - WALL_T - 1, BODY_Y - 1.2, Z_BRD + 1.0, Z_BRD + 14.0))
-    cut.append(box(BOARD_CX + 5.0, BOARD_CX + 9.6, 0.0, BODY_Y + 1, Z_BRD + 2.0, Z_BRD + 7.0))   # lever slot, through
     sy_, sz_, ly_, lz_ = SWITCH_RW                                             # rear wall: power switch
     cut.append(box(-BODY_X - 1, -BODY_X + END_T + 1, sy_ - ly_ / 2, sy_ + ly_ / 2, sz_ - lz_ / 2, sz_ + lz_ / 2))
     for sx in (1, -1):                                                         # battery strap slots
         for sy in (1, -1):
             cut.append(extrude(rrect(BATT_X + sx * STRAP_X - 8.5, BATT_X + sx * STRAP_X + 8.5,
                                      sy * 22.75 - 1.25, sy * 22.75 + 1.25, 1.2), -1, FLOOR_T + 1))
-    cut.append(extrude(rrect(36.0, 48.0, 9.5, 16.0, 3.2), -1, FLOOR_T + 1))   # battery / buck wires
+    cut.append(extrude(rrect(36.0, 48.0, -16.0, -9.5, 3.2), -1, FLOOR_T + 1))   # battery / buck wires (clear of the sockets)
     badge = floor_badge()
     if badge is not None:
         cut.append(extrude(badge, -1, ENGRAVE * 0.75))
-    cut += [cyl_z(x, y, -1, SOCKET_DEPTH, SOCKET_D / 2, 48) for x, y in SOCKETS_UNDER]   # LEGO sockets
+    cut += [cyl_z(x, y, -1, SOCKET_DEPTH, SOCKET_D / 2, 48) for x, y in SOCKETS_UNDER]   # 2 x 4 brick sockets
     cut += side_wall_holes()                                                  # honeycomb
     studs = []
-    for sx in (1, -1):                                                        # LEGO studs, front and back
+    for sx in (1, -1):                                                        # brick studs, front and back
         for y in (-LEGO_PITCH / 2, LEGO_PITCH / 2):
             studs.append(lego_stud().rotate((0, sx * 90, 0)).translate((sx * BODY_X, y, STUD_END_Z)))
     return union([c] + studs) - union(cut)
@@ -525,7 +524,7 @@ def roof_badge():
 def floor_badge():
     """Underside of the floor, in the gap behind the battery: reads correctly from below."""
     try:
-        return _text_cs("NAFSAN", 4.0, "arialbd.ttf", 0, 0, 90.0, 0.2).mirror((1, 0)).translate((60.0, 0))
+        return _text_cs("NAFSAN", 4.0, "arialbd.ttf", 0, 0, 90.0, 0.2).mirror((1, 0)).translate((-57.0, 0))
     except (FileNotFoundError, ValueError, KeyError, TypeError):
         return None
 
@@ -560,7 +559,7 @@ def cover():
     if badge is not None:
         cut.append(extrude(badge, TOP - ENGRAVE, TOP + 1))
     cut += roof_holes()                                                       # honeycomb
-    c = union([c] + [lego_stud().translate((x, y, TOP)) for x, y in STUDS_TOP])  # LEGO studs
+    c = union([c] + [lego_stud().translate((x, y, TOP)) for x, y in STUDS_TOP])  # 2 x 4 brick studs
     return c - union(cut)
 
 
@@ -925,7 +924,7 @@ def assembly_items(pose=None, cover_on=True, head_on=True, legs=True, hw_skip=()
 
 @lru_cache(maxsize=None)
 def board_detail():
-    """The micro:Driver + micro:bit in true colours, for the pictures: list of (Manifold, colour)."""
+    """The electronics carrier + micro:bit in true colours, for the pictures: list of (Manifold, colour)."""
     col = mb_hw.colours()
     return [(m, col[k]) for k, m in mb_hw.parts(BOARD_CX, BOARD_CY, Z_BRD, MB_ROT)]
 

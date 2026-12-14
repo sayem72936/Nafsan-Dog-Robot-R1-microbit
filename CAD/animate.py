@@ -690,7 +690,7 @@ def overlay(img, t, tk):
             d.text((70, y0 + 16), "NAFSAN", font=F_SUB, fill=ACCENT + (a,))
             d.text((66, y0 + 38), "DOG R1", font=F_BIG, fill=INK + (a,))
             sub = ("3D-printed micro:bit robot dog" if t < 5.0 else
-                   "micro:bit V2  ·  micro:Driver  ·  9 servos  ·  TT-motor tail  ·  HC-SR04  ·  phone app")
+                   "micro:bit V2  ·  PCA9685  ·  9 servos  ·  TT-motor tail  ·  HC-SR04  ·  phone app")
             d.text((70, y0 + 114), sub, font=F_SUB if t < 5.0 else F_SMALL, fill=(84, 110, 122, a))
             if t < 5.0:
                 b = int(a * clamp((t - 0.9) / 0.4, 0, 1))
@@ -768,7 +768,7 @@ def kit_frame(tv):
     d.rectangle([0, 0, W, 6], fill=ACCENT + (255,))
     d.rounded_rectangle([26, H - 126, 720, H - 24], 14, fill=(255, 255, 255, int(a * 0.88)))
     d.text((44, H - 118), "The electronics kit", font=F_MID, fill=INK + (a,))
-    d.text((46, H - 68), "micro:bit V2  ·  micro:Driver  ·  9 servos  ·  TT motor  ·  HC-SR04", font=F_SUB, fill=(84, 110, 122, a))
+    d.text((46, H - 68), "micro:bit V2  ·  PCA9685  ·  9 servos  ·  TT motor  ·  HC-SR04", font=F_SUB, fill=(84, 110, 122, a))
     return Image.alpha_composite(im.convert("RGBA"), lay).convert("RGB")
 
 

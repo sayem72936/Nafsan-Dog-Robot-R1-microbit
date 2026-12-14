@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""NAFSAN DOG R1 - all printed parts on ONE 220 x 220 mm layout, saved as 3 STL files, one per filament colour.
+"""NAFSAN DOG R1 - all printed parts on TWO 220 x 220 mm plates, each saved as one STL file per filament colour.
 
   STL/by_colour/ALL_COLOURS_220mm/
-    NAFSAN_DOG_PLATE_220_BLUE_parts.stl         chassis + 4 thighs + tail crank
-    NAFSAN_DOG_PLATE_220_ORANGE_parts.stl       head + 4 shins + tail
-    NAFSAN_DOG_PLATE_220_TRANSLUCENT_parts.stl  roof cover (the board LEDs glow through)
+    NAFSAN_DOG_PLATE_1_BLUE_parts.stl          chassis
+    NAFSAN_DOG_PLATE_1_ORANGE_parts.stl        4 shins
+    NAFSAN_DOG_PLATE_1_TRANSLUCENT_parts.stl   roof cover (the micro:bit LEDs glow through)
+    NAFSAN_DOG_PLATE_2_BLUE_parts.stl          4 thighs + tail crank
+    NAFSAN_DOG_PLATE_2_ORANGE_parts.stl        head + tail
 
-Single-colour printer: print the 3 files one after the other (one filament each).
-Multi-colour printer: load the 3 files together as one object with 3 parts (they share one layout).
+(The micro:bit dog is 12 mm wider than the Arduino dog, so the 13 parts no longer fit one 220 mm plate.)
+Single-colour printer: print the files one after the other (one filament each).
+Multi-colour printer: load the files of ONE plate together as one object with several parts (they share one layout).
 
-Want other colours? Change COLOUR (part -> filament) below; the plate is packed again automatically.
+Want other colours? Change COLOUR (part -> filament) below; the plates are packed again automatically.
 The files in STL/ and STL/single_parts/ are not touched.
 Run: python colour_parts.py   (after bed_layouts.py)
 """
@@ -30,6 +33,8 @@ COUNT = {"thigh": 4, "shin": 4}
 FILES = ("chassis", "cover", "head", "thigh", "shin", "crank", "tail")
 COLOURS = list(dict.fromkeys(COLOUR.values()))
 BIG = 220.0                                   # printer bed
+PLATES = {1: ("chassis", "cover", "shin"),     # the same split as the 2 normal beds
+          2: ("head", "thigh", "crank", "tail")}
 
 
 def maxrects(rects, W, H, gap):
@@ -68,12 +73,12 @@ def maxrects(rects, W, H, gap):
     return out
 
 
-def plate_all(P, bed=BIG, tries=20000):
+def plate_all(P, files, bed=BIG, tries=20000):
     """Every printed part (all colours) on one bed x bed plate. Deterministic search over packing orders;
     keeps the layout with the smallest footprint."""
     lim = bed - 2 * b.MARGIN
     pieces = []
-    for n in FILES:
+    for n in files:
         for k in range(COUNT.get(n, 1)):
             pieces.append((f"{n} {k + 1}" if COUNT.get(n, 1) > 1 else n, n))
     rnd = random.Random(7)
@@ -115,24 +120,30 @@ def dog_in_colours(path):
 
 
 def main():
-    for root, _, files in os.walk(OUT):                       # start clean: only this plate stays
+    for root, _, files in os.walk(OUT):                       # start clean: only these plates stay
         for f in files:
             if f.endswith((".stl", ".png", ".3mf")):
                 os.remove(os.path.join(root, f))
+    for d in os.listdir(OUT):                                  # old single-plate folders
+        q = os.path.join(OUT, d)
+        if os.path.isdir(q) and q != ALL and not os.listdir(q):
+            os.rmdir(q)
     os.makedirs(ALL, exist_ok=True)
     P = b.print_parts()
-    print(f"All parts on one {BIG:.0f} mm layout, one STL per colour:")
-    parts = plate_all(P)
-    b.check(f"PLATE {BIG:.0f}", parts, bed=BIG)
-    for col in COLOURS:
-        m = g.union([m for k, m in parts if COLOUR[k.split()[0]] == col])
-        g.save_stl(m, f"NAFSAN_DOG_PLATE_220_{col}_parts.stl", ALL)
     colours = {n: RGB[c] for n, c in COLOUR.items()}
-    png = os.path.join(g.IMG_DIR, "plate_220_all_colours.png")
-    bed_m = g.box(-BIG / 2, BIG / 2, -BIG / 2, BIG / 2, -1.2, -0.2)
-    g.render([(bed_m, (62, 64, 70))] + [(m, colours[k.split()[0]]) for k, m in parts], png,
-             az=-35, el=50, W=1200, Hh=900)
-    shutil.copy2(png, os.path.join(ALL, "preview_plate_220_all_colours.png"))
+    for k, files in PLATES.items():
+        print(f"Plate {k} ({BIG:.0f} mm), one STL per colour:")
+        parts = plate_all(P, files)
+        b.check(f"PLATE {k}", parts, bed=BIG)
+        for col in COLOURS:
+            ms = [m for n, m in parts if COLOUR[n.split()[0]] == col]
+            if ms:
+                g.save_stl(g.union(ms), f"NAFSAN_DOG_PLATE_{k}_{col}_parts.stl", ALL)
+        png = os.path.join(g.IMG_DIR, f"plate_{k}_colours_220.png")
+        bed_m = g.box(-BIG / 2, BIG / 2, -BIG / 2, BIG / 2, -1.2, -0.2)
+        g.render([(bed_m, (62, 64, 70))] + [(m, colours[n.split()[0]]) for n, m in parts], png,
+                 az=-35, el=50, W=1200, Hh=900)
+        shutil.copy2(png, os.path.join(ALL, f"preview_plate_{k}_colours_220.png"))
     dog_in_colours(os.path.join(g.IMG_DIR, "dog_colours.png"))
 
 

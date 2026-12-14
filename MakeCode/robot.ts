@@ -1,16 +1,16 @@
 // ============================================================================
 //  NAFSAN DOG R1 - micro:bit edition: 3D-printed robot dog, Bluetooth LE
 // ============================================================================
-//  Hardware : BBC micro:bit V2 on a DFRobot micro:Driver (DFR0548)
+//  Hardware : BBC micro:bit V2 on a micro:bit breakout board + a PCA9685 16-channel servo board
 //             8 x SG90 / MG90S leg servos on S1..S8 (per leg: HIP swings the thigh,
 //                                                    KNEE bends the leg)
 //               S1 FL hip  S2 FL knee  S3 FR hip  S4 FR knee
 //               S5 RL hip  S6 RL knee  S7 RR hip  S8 RR knee
-//             1 x SG90 neck servo: signal on P8, power (red / brown) from the 5 V buck
-//             HC-SR04P eyes in the head: TRIG -> P1, ECHO -> P2 (3V3 / GND from the headers)
-//             TT gear motor + crank = wagging tail, on motor output M1
+//             1 x SG90 neck servo on PCA9685 channel 8 (S9)
+//             HC-SR04P eyes in the head: TRIG -> P1, ECHO -> P2 (3V / GND from the breakout)
+//             TT gear motor + crank = wagging tail, on M1 (DRV8833 OUT1 / OUT2)
 //             the micro:bit's own speaker barks
-//             2 x 18650 -> switch -> 5 V 3 A buck -> micro:Driver power terminal
+//             2 x 18650 -> switch -> breakout power (micro:bit) and 5 V 3 A buck -> PCA9685 V+ (servos)
 //  Phone app: PhoneApp/NafsanDog_Controller.html (Web Bluetooth), or any
 //             Bluetooth UART app that sends the characters below + newline.
 //
@@ -175,7 +175,7 @@ function servoDeg(i: number, deg: number): number {
 }
 
 function writeNeck(deg: number) {
-    pins.servoSetPulse(AnalogPin.P8, Math.round(servoDeg(8, deg)))
+    drv.servoUs(9, Math.round(servoDeg(8, deg)))
 }
 
 // foot at x (forward of the hip) and h (below the hip) -> [hip, knee] (deg), knees point back

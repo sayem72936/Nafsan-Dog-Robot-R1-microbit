@@ -9,7 +9,7 @@
    ear screws line up with solid pilot holes, the horn screws can be reached with a screwdriver,
    the cover lines up with the chassis, the TT motor, its screws, crank and tail fit, the HC-SR04
    slides into the head and is held there.
-3. Nothing collides in the assembled robot (micro:Driver + micro:bit, servo plugs, roof slot, rear switch).
+3. Nothing collides in the assembled robot (electronics carrier + micro:bit, servo plugs, roof slot, rear switch).
 4. Motion: every leg through its whole firmware range, legs on the same side against each other,
    the head through its whole pan range, the tail through a full turn of the crank.
 5. Standing and walking: feet on the ground, body clearance, the gait and all the tricks in the
@@ -27,6 +27,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dog_generator as g          # noqa: E402
+import lego                        # noqa: E402
 
 TOL = 0.5                           # mm3 of overlap that counts as "touching"
 # joint envelope - must match the limits in MakeCode/robot.ts (checked in part 5)
@@ -269,11 +270,12 @@ def static_check():
         if v > TOL:
             bad += 1
             say(f"       clash {a} x {b}: {v:.1f} mm3")
-    report("assembled robot: no clashes between body, cover, servos, motor, battery, micro:Driver, screws", bad == 0)
+    report("assembled robot: no clashes between body, cover, servos, motor, battery, electronics carrier, screws", bad == 0)
     gap = min(G["board"].min_gap(G[k], 10) for k in ("tt_gearbox", "tt_can", "tt_nuts", "tt_screws", "tt_shaft",
                                                        "neckservo", "switch"))
-    report("micro:Driver + micro:bit clear the tail motor, the neck servo and the switch", gap >= 0.4, f"{gap:.1f} mm")
-    plugs = g.mb_hw._place(g.mb_hw._box(-17.6, -9.0, -11.5, 10.0, g.mb_hw.PCB_T, g.mb_hw.PCB_T + g.mb_hw.SERVO_TOP),
+    report("electronics carrier + micro:bit clear the tail motor, the neck servo and the switch", gap >= 0.4, f"{gap:.1f} mm")
+    plugs = g.mb_hw._place(g.mb_hw._box(*g.mb_hw.PCA_HDR, g.mb_hw.PCA_Z + g.mb_hw.PCA_T, g.mb_hw.SERVO_TOP).rotate(
+                               (0, 0, 180)).translate((0, 2 * g.mb_hw.PCA_CY, 0)),
                            g.BOARD_CX, g.BOARD_CY, g.Z_BRD, g.MB_ROT)
     under = g.union([G[k] for k in ("tt_gearbox", "tt_can", "tt_nuts", "tt_shaft", "neckservo", "chassis", "switch")] +
                     [m for k, m in G.items() if k.startswith("hipservo")])
@@ -372,30 +374,37 @@ def motion_check():
 
 
 def lego_check():
-    """A 1 x 2 LEGO brick (8 x 16 x 9.6 mm) on each stud pair / in the sockets, against everything that moves."""
-    P, B = g.LEGO_PITCH, 9.6
+    """A 2 x 4 brick (16 x 32 x 9.6 mm) on the roof studs and in the sockets under the body, and a
+    1 x 2 brick on the front / back studs, against everything that moves (bricks fit LEGO(R) bricks)."""
+    P, B = g.LEGO_PITCH, lego.BRICK_H
     ch, cv = g.chassis(), g.cover()
-    tops = [(x, y) for x, y in g.STUDS_TOP]
-    report("roof studs are on the LEGO grid (8 mm apart)", abs(math.dist(*tops) - P) < 1e-6)
+    for name, pts in (("roof studs", g.STUDS_TOP), ("under sockets", g.SOCKETS_UNDER)):
+        d = sorted(math.dist(a, b) for a in pts for b in pts if a != b)
+        report(f"{name}: 8 points (2 x 4) on the 8 mm brick grid", len(pts) == 8 and abs(d[0] - P) < 1e-6)
     stud = g.lego_stud()
     bb = stud.bounding_box()
-    report("studs are LEGO size", abs((bb[3] - bb[0]) - g.STUD_D) < 0.05 and abs(bb[5] - g.STUD_H) < 1e-6,
+    report("studs are brick size", abs((bb[3] - bb[0]) - g.STUD_D) < 0.05 and abs(bb[5] - g.STUD_H) < 1e-6,
            f"{bb[3] - bb[0]:.2f} x {bb[5]:.1f} mm")
-    cx = sum(x for x, _ in tops) / 2
+    rx, ry, rr = g.ROOF_MOUNT
+    ux, uy, ur = g.UNDER_MOUNT
+    f_top = lego.seat(cv, rx, ry, g.TOP, rr, up=True)
+    f_low = lego.seat(ch + lego.sockets(ux, uy, 0.0, ur), ux, uy, 0.0, ur, up=False)
+    report("roof under the 2 x 4 studs is flat and solid (no honeycomb, text or holes)", f_top > 0.999,
+           f"{f_top * 100:.1f} %")
+    report("floor over the 2 x 4 sockets is solid (sockets are blind holes)", f_low > 0.999, f"{f_low * 100:.1f} %")
     h, r = g.STUD_H + 0.1, 2.5                    # a brick is hollow underneath: room for the studs
     ys = (-P / 2, P / 2)
     bricks = {
-        "roof": g.box(cx - P / 2, cx + P / 2, -P, P, g.TOP, g.TOP + B)
-        - g.union([g.cyl_z(x, y, g.TOP - 0.1, g.TOP + h, r) for x, y in tops]),
+        "roof": lego.brick_on_top(rx, ry, g.TOP, rr),
         "front": g.box(g.BODY_X, g.BODY_X + B, -P, P, g.STUD_END_Z - P / 2, g.STUD_END_Z + P / 2)
         - g.union([g.cyl_x(y, g.STUD_END_Z, g.BODY_X - 0.1, g.BODY_X + h, r) for y in ys]),
         "back": g.box(-g.BODY_X - B, -g.BODY_X, -P, P, g.STUD_END_Z - P / 2, g.STUD_END_Z + P / 2)
         - g.union([g.cyl_x(y, g.STUD_END_Z, -g.BODY_X - h, -g.BODY_X + 0.1, r) for y in ys]),
-        "under": g.box(g.SOCKETS_UNDER[0][0] - P / 2, g.SOCKETS_UNDER[0][0] + P / 2, -P, P, -B, 0.0),
+        "under": lego.brick_below(ux, uy, 0.0, ur),
     }
     for name, brick in bricks.items():
         part = cv if name == "roof" else ch
-        report(f"LEGO brick on the {name} {'sockets' if name == 'under' else 'studs'} sits flat on the body",
+        report(f"brick on the {name} {'sockets' if name == 'under' else 'studs'} sits flat on the body",
                vol(brick, part) < TOL)
     G = static_groups()
     fixed = g.union([m for k, m in G.items() if k not in ("chassis", "cover", "head", "sr04", "neckhorn",
@@ -411,7 +420,7 @@ def lego_check():
         for leg in g.LEGS:
             for a1, k in joint_grid(leg, 7):
                 worst = max(worst, vol(brick, leg_union(leg, a1, k)))
-        report(f"LEGO brick on the {name}: clear of the battery, head, tail and legs (whole range)",
+        report(f"brick on the {name}: clear of the battery, head, tail and legs (whole range)",
                worst < TOL, f"worst {worst:.2f} mm3")
 
 
