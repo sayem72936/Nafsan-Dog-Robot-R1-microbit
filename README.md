@@ -112,12 +112,13 @@ All the electronics, drawn to scale with the colours and markings of the real pa
 
 ## 3. Printing
 
-Two jobs. Both files are in `STL/`, laid out for a **200 × 200 mm bed** (each layout fits inside 190 × 190 mm), every part in its print orientation:
+Two jobs, plus the small electronics carrier. The files are in `STL/`, laid out for a **200 × 200 mm bed** (each layout fits inside 190 × 190 mm), every part in its print orientation:
 
 | File | On the bed | Layout | Supports |
 |---|---|---|---|
 | `NAFSAN_DOG_BED_1_chassis_cover_4shins.stl` | Chassis (open side up) + roof cover + 4 shins | 178 × 140 × 44 mm | none |
 | `NAFSAN_DOG_BED_2_head_4thighs_tail_crank.stl` | Head (face down) + 4 thighs + tail + tail crank | 121 × 142 × 41 mm | none |
+| `NAFSAN_electronics_carrier.stl` | Electronics carrier (flat side down) | 58 × 63 × 6 mm | none |
 
 | Bed 1 | Bed 2 |
 |---|---|
@@ -128,6 +129,7 @@ your slicer allows per-object settings). No supports, no brim needed.
 
 - The horn pockets are on the bed side of the thighs and shins. Turn on elephant-foot compensation
   (or use a light first-layer squish) so the pockets keep their size.
+- **The electronics carrier** (`STL/NAFSAN_electronics_carrier.stl`, about 14 g) holds the micro:bit breakout, the PCA9685 and the AMS1117. Print it flat side down, rails and fence up. It is small, so it can go on the same bed as another job if there is room.
 - The head prints face down: the eye holes and the engraved nose are on the first layer.
 - The "NAFSAN / DOG R1" lettering is engraved 0.8 mm into the roof. Fill it with white paint or a paint marker.
 - The honeycomb holes in the side walls have flat tops (3 mm bridges), so they print without supports. The front and back
@@ -148,6 +150,7 @@ your slicer allows per-object settings). No supports, no brim needed.
 | 2 | Blue | `NAFSAN_DOG_PLATE_2_BLUE_parts.stl` | 4 thighs + tail crank |
 | 2 | Orange | `NAFSAN_DOG_PLATE_2_ORANGE_parts.stl` | head + tail |
 
+- The electronics carrier is not on these plates: print `STL/NAFSAN_electronics_carrier.stl` on its own, in any colour.
 - **Single-colour printer:** print the files one after the other, changing filament in between.
 - **Multi-colour printer:** load the files of **one plate** together as one object with several parts. They share
   one layout, so each plate is one print.

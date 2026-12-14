@@ -30,3 +30,5 @@ The tail crank's hole for the TT motor shaft (5.75 mm, 3.95 mm across the flats)
 shrinking, so it pushes on snugly. If it is still too tight, open it with a 5.5 mm drill turned by hand.
 
 Made by `CAD/colour_parts.py`. To use other colours, edit `COLOUR` there and run it again.
+
+The electronics carrier (`../NAFSAN_electronics_carrier.stl`, about 14 g) is not on these plates: print it on its own, in any colour.
